@@ -18,10 +18,26 @@ loto <- loto %>%
     -c(date_de_forclusion, numero_7, devise, `...50`)
   )
 
-s3write_using(
-  x = loto,
-  FUN = write.csv,
-  row.names = FALSE,      # Évite d'ajouter une colonne d'index inutile
+
+# Export df communes
+aws.s3::s3write_using(
+  loto,
+  FUN = readr::write_csv,
+  object = "diffusion/projet/input/loto.csv",
   bucket = "id3241",
-  object = "diffusion/projet/input/loto.csv"     # Chemin/nom du fichier dans le bucket
+  opts = list("region" = "")
 )
+
+numeros <- loto |>
+  tidyr::pivot_longer(
+    cols = starts_with("boule_"),
+    values_to = "numero"
+  ) |>
+  group_by(numero) |>
+  summarise(
+    nombre_sorties = n(),
+    derniere_sortie = max(date_de_tirage)
+  )
+
+numeros |>
+  arrange(derniere_sortie)
